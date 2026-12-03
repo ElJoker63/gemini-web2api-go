@@ -485,6 +485,8 @@ func TestClassifyError(t *testing.T) {
 	for _, c := range []struct{ in, want string }{
 		{"", ""},
 		{"upstream returned no content frame (raw 381 bytes)", "upstream_rejected"},
+		{"upstream reply had only an unparseable tool_call block (tool_call body 21 bytes: invalid character 'x' at offset 13; raw 5000 bytes)", "bad_tool_output"},
+		{"upstream returned a malformed or incomplete tool_call block (tool_call body 21 bytes: invalid character 'x' at offset 13)", "bad_tool_output"},
 		{"direct IP slot full: rpm limit reached (configure proxies to scale)", "rate_limited_local"},
 		{"all proxy slots full: rph limit reached", "rate_limited_local"},
 		{"upstream HTTP 302: <HTML><HEAD><meta ...", "blocked_sorry"},
@@ -531,5 +533,21 @@ func TestFailureReplyInLine(t *testing.T) {
 	// 短 inner（不到 32 槽）不能越界
 	if failureReplyInLine(`[["wrb.fr",null,"[null,null,null,null,[[\"rc_x\",[\"hello world hello world hello world hello world hello world\"]]]]"]]` + strings.Repeat(" ", 200)) {
 		t.Error("short inner misdetected")
+	}
+}
+
+// 匿名和登录态下同一个 mode 拿到的模型不同（2026-11-30 实测）：匿名 mode 1 固定 3.5 Flash-Lite，
+// mode 6 是网页 Auto。默认模型匿名走 Auto，flash-lite 匿名走 mode 1；带登录号时照旧。
+func TestAnonWireMode(t *testing.T) {
+	for name, want := range map[string][2]int{
+		"gemini-3.6-flash":      {6, 1},
+		"gemini-3.5-flash-lite": {1, 6},
+		"gemini-4-hydrogen":     {1, 1},
+		"gemini-4-neon":         {3, 3},
+	} {
+		mc := Models[name]
+		if got := [2]int{mc.wireMode(false), mc.wireMode(true)}; got != want {
+			t.Errorf("%s: wire mode anon/signed-in = %v, want %v", name, got, want)
+		}
 	}
 }

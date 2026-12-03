@@ -167,14 +167,14 @@ for chunk in response:
 
 | Modelo | Descripción | Requisito de cuenta |
 | :--- | :--- | :--- |
-| `gemini-3.5-flash-lite` | Modelo ultrarrápido y ligero. | Funciona en modo anónimo (sin cuenta). |
-| `gemini-3.6-flash` | Modelo balanceado de alta velocidad. | Anónimo o con cuenta de Google. |
+| `gemini-3.5-flash-lite` | Modelo ultrarrápido y ligero. | Anónimo fijo (`3.5 Flash-Lite`); con cookie gratuita devuelve `4 Hydrogen`. |
+| `gemini-3.6-flash` | Modelo por defecto (Auto web en anónimo; `4 Hydrogen` con cookie). | Anónimo o con cuenta de Google. |
 | `gemini-3.7-flash` | Modelo Flash con razonamiento híbrido y alta velocidad. | Cuenta de Google (gratuita o de pago). |
 | `gemini-3.8-flash` | Versión avanzada de Flash con mayor capacidad de contexto. | Cuenta de Google (gratuita o de pago). |
 | `gemini-4-hydrogen` | Modelo 4 Hydrogen con cadena de pensamiento extendida. | Cuenta de Google estándar. |
 | `gemini-4-carbon` (antes `gemini-4-argon`) | Modelo avanzado para razonamiento complejo y código. | Cuenta de Google con suscripción Google One / Ultra. |
 | `gemini-4-neon` | Modelo insignia 4 Neon con razonamiento y pensamiento profundo. | Cuenta de Google con suscripción Google One / Ultra. |
-| `gemini-*-thinking` | Variantes con cadena de razonamiento visible (`thinking`). | Mismo requisito que el modelo base. |
+| `gemini-*-thinking` | Variantes con cadena de razonamiento visible (`thinking`). | Mismo requisito que el modelo base (`4 Carbon` y `4 Neon` usan actualmente nivel normal para evitar cuelgues). |
 | `gemini-image` | Generación de imágenes (Nano Banana). | Cuenta de Google conectada. |
 | `gemini-music` | Generación de música instrumental de ~30s (Lyria). | Cuenta de Google conectada. |
 | `gemini-canvas` | Generación de documentos interactivos HTML. | Cuenta de Google conectada. |

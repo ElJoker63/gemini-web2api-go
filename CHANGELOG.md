@@ -2,6 +2,29 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 4.33.1
+
+### 新增 / Features
+
+- **账号付费档位检测（`jSf9Qc`）与付费号 Hydrogen / Auto 防挂（#118）**：
+  - 新增 `tier.go`，按 `cookie + authuser` 查询并缓存 `/usage` 用的 `jSf9Qc` RPC 档位（12 小时缓存，失败 10 分钟重试），识别付费账号（`tier > 1`）。
+  - 付费号在登录态请求 `mode 1`（`4 Hydrogen` / 读图）与 `mode 6`（Auto）的非思考档时自动补 `inner[49]=40`（单轮与多轮路径均生效），避免无 BotGuard 时偶发挂起超时，同时保留思考档 High 档与免费/匿名原行为。
+
+### 修复 / Fixes
+
+- **付费号请求 `4 Neon` 经常挂起及 `multi_turn` 补槽统一**：
+  - 登录态请求 `4 Neon`（`mode 3`）统一补 `inner[49]=40`（`applyNoHangSlots`），解决付费号超时问题（代价同 Carbon：`gemini-4-neon-thinking` 当前返回普通档）。
+  - 服务端多轮续接（`conversation.go`）同步调用 `applyNoHangSlots`，并改用 `conv.isLogin` 判定登录态，避免匿名 `/app` 会话 cookie 被误判。
+- **`inner[49]=40` 使临时对话失效时自动删会话兜底**：
+  - 当 `temporary_chat` 开启但 `inner[49]==40` 时，请求完成后自动调用删会话 RPC（`GzXR5e`），避免 Carbon / Neon / 付费号会话残留。
+- **匿名请求模型映射修正（`AnonMode`）**：
+  - 为 `gemini-3.6-flash`（`AnonMode=6`，网页 Auto）与 `gemini-3.5-flash-lite`（`AnonMode=1`，固定 Flash-Lite）配置匿名 wire mode，覆盖 StreamGenerate、WebChannel 与多轮续接；`gemini-4-hydrogen` 保持需要登录。
+- **Chrome 扩展补充非 `Secure` Cookie 权限（#120）**：
+  - `extension/manifest.json` 的 `host_permissions` 增加 `http://google.com/*`，修复 Chromium 漏读 `SID`/`HSID`/`APISID` 导致同步后无登录态的问题。
+- **坏工具调用诊断与面板分类 `bad_tool_output`（#121）**：
+  - 保留本分支严格的围栏校验与自动纠错恢复（#97 / #103）的同时，在 `ToolCallParseError` 中补充围栏字节数与 JSON 错误偏移诊断信息（不泄漏原始内容）。
+  - 面板错误分类与三语国际化新增 `bad_tool_output` 类别，不再把坏工具调用 JSON 误归为网络或代理错误。
+
 ## 4.33.0
 
 ### 新增 / Features

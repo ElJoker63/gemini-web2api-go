@@ -329,6 +329,7 @@
   "概览": "Overview",
   "模型": "Models",
   "模型调用分布": "Distribución de modelos",
+  "模型写的工具调用 JSON 解析不了，报错括号里有围栏长度和出错位置。偶发，重试通常就好；反复出现请带上报错开 issue。": "The model wrote a tool-call JSON that could not be parsed; the error shows the fence length and where parsing failed. Occasional — a retry usually works; if it keeps happening, open an issue with the error.",
   "次": "times",
   "次数": "Count",
   "正在下载并替换二进制，请稍候…": "Downloading and replacing binary, please wait...",

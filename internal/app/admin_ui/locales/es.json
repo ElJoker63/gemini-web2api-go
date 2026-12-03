@@ -329,6 +329,7 @@
   "概览": "Resumen",
   "模型": "Modelos",
   "模型调用分布": "Distribución de modelos",
+  "模型写的工具调用 JSON 解析不了，报错括号里有围栏长度和出错位置。偶发，重试通常就好；反复出现请带上报错开 issue。": "El modelo generó un JSON de llamada a herramienta que no se pudo analizar; el error indica el tamaño del bloque y dónde falló. Es ocasional, suele bastar con reintentar.",
   "次": "veces",
   "次数": "Recuento",
   "正在下载并替换二进制，请稍候…": "Descargando y reemplazando binario, por favor espere...",

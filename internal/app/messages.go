@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -406,10 +407,48 @@ func toolFenceEnd(s string) (body, next int, ok bool) {
 
 // ToolCallParseError indicates an upstream tool block that cannot be executed.
 // Do not include the raw block: arguments may contain private file contents.
-type ToolCallParseError struct{}
+type ToolCallParseError struct {
+	Detail string
+}
 
-func (*ToolCallParseError) Error() string {
+func (e *ToolCallParseError) Error() string {
+	if e != nil && e.Detail != "" {
+		return "upstream returned a malformed or incomplete tool_call block (" + e.Detail + ")"
+	}
 	return "upstream returned a malformed or incomplete tool_call block"
+}
+
+// jsonErrDetail formats a JSON error on one line with byte offset when available.
+func jsonErrDetail(err error) string {
+	if err == nil {
+		return "not a JSON object"
+	}
+	var se *json.SyntaxError
+	if errors.As(err, &se) {
+		return fmt.Sprintf("%s at offset %d", se.Error(), se.Offset)
+	}
+	return err.Error()
+}
+
+// toolFenceDiag summarizes why a fence failed toolFenceEnd without exposing its content.
+func toolFenceDiag(after string) string {
+	end := strings.Index(after, "\n"+toolFenceClose)
+	if end < 0 {
+		end = strings.Index(after, toolFenceClose)
+	}
+	if end < 0 {
+		return fmt.Sprintf("unclosed fence (%d bytes)", len(strings.TrimSpace(after)))
+	}
+	bodyText := strings.TrimSpace(after[:end])
+	var raw map[string]interface{}
+	err := json.Unmarshal([]byte(bodyText), &raw)
+	if err != nil || raw == nil {
+		return fmt.Sprintf("tool_call body %d bytes: %s", len(bodyText), jsonErrDetail(err))
+	}
+	if toolCallName(raw) == "" {
+		return fmt.Sprintf("tool_call body %d bytes: no tool name", len(bodyText))
+	}
+	return fmt.Sprintf("tool_call body %d bytes: trailing content before closing fence", len(bodyText))
 }
 
 // parseToolCalls extracts ```tool_call``` blocks. Returns clean text + tool_calls.
@@ -428,17 +467,18 @@ func parseToolCalls(text string) (string, []ToolCall, error) {
 		after := rest[i+len(toolFenceOpen):]
 		body, next, ok := toolFenceEnd(after)
 		if !ok {
-			return "", nil, &ToolCallParseError{}
+			return "", nil, &ToolCallParseError{Detail: toolFenceDiag(after)}
 		}
 		clean.WriteString(rest[:i])
 		rest = after[next:]
+		bodyText := strings.TrimSpace(after[:body])
 		var raw map[string]interface{}
-		if err := json.Unmarshal([]byte(strings.TrimSpace(after[:body])), &raw); err != nil || raw == nil {
-			return "", nil, &ToolCallParseError{}
+		if err := json.Unmarshal([]byte(bodyText), &raw); err != nil || raw == nil {
+			return "", nil, &ToolCallParseError{Detail: fmt.Sprintf("tool_call body %d bytes: %s", len(bodyText), jsonErrDetail(err))}
 		}
 		name := toolCallName(raw)
 		if name == "" {
-			return "", nil, &ToolCallParseError{}
+			return "", nil, &ToolCallParseError{Detail: fmt.Sprintf("tool_call body %d bytes: no tool name", len(bodyText))}
 		}
 		toolCalls = append(toolCalls, ToolCall{
 			ID:   "call_" + randHex(8),
